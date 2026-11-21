@@ -1,0 +1,52 @@
+digraph CourtroomAgents {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=10, nodesep=0.35, ranksep=0.45];
+  node [shape=box, style="rounded,filled", fillcolor="#f7f7f7", fontname="Helvetica", fontsize=9];
+  edge [fontname="Helvetica", fontsize=8, arrowsize=0.7];
+
+  UI [label="Student UI\n/courtroom", fillcolor="#dbeafe"];
+  INTRO [label="runIntroGraph", fillcolor="#e0e7ff"];
+  ADV [label="runAdvanceGraph", fillcolor="#e0e7ff"];
+  LS [label="loadState", fillcolor="#ede9fe"];
+  JD [label="judgeDecide\nJudge / orchestrator", fillcolor="#fef3c7"];
+  DEC [label="nextActor", shape=diamond, fillcolor="#fef9c3"];
+  AGW [label="actorGenerate\nWitness agent", fillcolor="#dcfce7"];
+  AGO [label="actorGenerate\nOpposing Counsel agent", fillcolor="#dcfce7"];
+  JR [label="judgeRule\nJudge agent", fillcolor="#fef3c7"];
+  PERSIST [label="persist\nagentBus.emit", fillcolor="#ede9fe"];
+  TURNS [label="session_turns\nshared transcript", shape=cylinder, fillcolor="#e5e7eb"];
+  STREAM [label="/stream\nlive Judge or Witness responder\nNDJSON + grounding repair", fillcolor="#dbeafe"];
+  VERDICT [label="/verdict\nBench scoring agent", fillcolor="#fef3c7"];
+  RAG [label="/rag/ask + retrieval.ts\nresearch support", fillcolor="#e0f2fe"];
+  WITNESS [label="/witness\nprep coach", fillcolor="#dcfce7"];
+  LLM [label="llm.ts\nGroq primary / OpenRouter fallback", shape=component, fillcolor="#f3f4f6"];
+
+  UI -> INTRO [label="POST /intro"];
+  UI -> ADV [label="POST /advance (legacy)"];
+  UI -> STREAM [label="POST /stream (primary)"];
+  UI -> VERDICT [label="POST /verdict"];
+
+  INTRO -> LS;
+  ADV -> LS;
+  LS -> JD [label="advance"];
+  LS -> JR [label="intro: opening", constraint=false];
+  JD -> DEC [label="LLM JSON"];
+  DEC -> AGW [label="witness_answer"];
+  DEC -> AGO [label="opponent_reply"];
+  DEC -> JR [label="ruling / directions / opening"];
+  AGW -> PERSIST;
+  AGO -> PERSIST;
+  JR -> PERSIST;
+  PERSIST -> TURNS;
+  STREAM -> TURNS [label="reasoning + delta + done"];
+  VERDICT -> TURNS [label="reads transcript"];
+  RAG -> TURNS [label="prep research, not trial turns", style=dashed];
+  WITNESS -> TURNS [label="prep practice, not trial turns", style=dashed];
+
+  JD -> LLM [style=dotted];
+  AGW -> LLM [style=dotted];
+  AGO -> LLM [style=dotted];
+  JR -> LLM [style=dotted];
+  STREAM -> LLM [style=dotted];
+  VERDICT -> LLM [style=dotted];
+  WITNESS -> LLM [style=dotted];
+}

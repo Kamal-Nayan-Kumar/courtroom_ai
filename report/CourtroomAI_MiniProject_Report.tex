@@ -203,14 +203,14 @@ This is to certify that the project, entitled \textbf{Courtroom AI: A Retrieval-
 \subsection{Background}
 Legal education commonly depends on reading judgments, statutes and case files, followed by classroom discussion or moot-court practice. These methods develop doctrinal understanding but provide limited opportunity to practise time pressure, objection handling, witness questioning and responsive reasoning. A student may know a legal rule but still struggle to use it while a judge interrupts, opposing counsel challenges a proposition, or a witness gives an unexpected answer.
 
-Courtroom AI is a web-based learning system designed to bridge this gap. It combines a structured case file, retrieval-augmented legal research, role-based courtroom interaction and an AI-generated verdict. The system uses real, publicly documented Indian legal matters. The guided demonstration focuses on the 2022 Delhi Liquor Policy Case and the 2024 Electoral Bonds Case, each with parties, exhibits and case facts for practice. In addition, the retrieval corpus now includes three verbatim 2024 Supreme Court judgments as legal-reference material: Sita Soren v. Union of India (2024 INSC 161), Bilkis Yakub Rasool v. Union of India (2024 INSC 24), and Sukanya Shantha v. Union of India (2024 INSC 753). These judgments are indexed as retrieved context, not as playable simulation cases.
+Courtroom AI is a web-based learning system designed to bridge this gap. It combines structured case files, retrieval-augmented legal research, role-based courtroom interaction and an AI-generated verdict. The active corpus contains 16 documents and 9,862 chunks: 13 verbatim Supreme Court judgment documents and 3 trial dossier documents. The database holds 13 practice cases; 10 landmark dossiers are linked to their judgment document through \texttt{cases.source\_document\_id}, so the same judgment text serves both as a practice dossier and as retrieved legal authority. The public library exposes 16 cards (10 judgment dossiers and 6 original fictional benchmark cards). Trial dossiers such as the 2022 Delhi Liquor Policy Case and the 2024 Electoral Bonds Case remain available as practice matters, while judgments are indexed as retrieved context and, for the linked dossiers, as the research base of the case.
 
 \subsection{Problem Statement}
 Existing legal learning tools often separate research from advocacy practice. A legal research interface may return documents but does not test oral argument, while a generic chatbot may produce fluent answers without being grounded in the selected case. This project asks how one low-cost web application can provide case-grounded preparation and a realistic, time-bound courtroom interaction in which AI responses are streamed as the learner speaks.
 
 \subsection{Objectives}
 \begin{enumerate}[label=\arabic*.]
-\item Provide two real, structured Indian case studies for a short demonstration.
+\item Provide structured case-grounded practice dossiers: 10 linked landmark judgment dossiers, 3 trial dossiers and 6 original fictional benchmark cards.
 \item Retrieve case-specific facts and legal material through a hybrid RAG pipeline.
 \item Support preparation through a case file, evidence view, research chat and witness coaching.
 \item Simulate a courtroom in which a learner selects a role, submits arguments and raises objections.
@@ -235,7 +235,7 @@ The non-functional requirements are equally important. The interface should rema
 \toprule
 Type & Requirement & Verification approach \\
 \midrule
-Functional & Load two real seeded cases and their case files. & Case and detail API checks. \\
+Functional & Load the seeded case library (13 database cases; 16 public cards) and their case files. & Case and detail API checks. \\
 Functional & Retrieve case-grounded passages for a research question. & RAG response contains source labels. \\
 Functional & Stream judge or witness text incrementally. & NDJSON events include delta and done. \\
 Functional & End the session at the selected duration. & Client and server expiry checks. \\
@@ -257,7 +257,7 @@ Retrieval-augmented generation separates retrieval from response generation. The
 Educational conversational agents can provide immediate feedback, role-play and personalised practice. A courtroom simulator extends this idea by giving each agent a role and behavioural prompt. The judge focuses on procedure and legal relevance, while the witness responds in character from case facts. The learner builds a transcript that is evaluated for argument quality, objection handling, composure and legal accuracy.
 
 \subsection{Position of the Present Work}
-The contribution of this project is the integration of preparation and performance. A learner can inspect exhibits, ask a case-grounded RAG question, draft a theory, enter a two- or three-minute courtroom, observe real streamed responses and receive a verdict report. Provider keys remain on the server and the database stores cases, chunks, sessions, turns and scores.
+The contribution of this project is the integration of preparation and performance. A learner can inspect exhibits, ask a case-grounded RAG question across the 9,862-chunk corpus, draft a theory, enter a two- or three-minute courtroom, observe real streamed responses and receive a verdict report. Provider keys remain on the server and the database stores cases, documents, chunks, sessions, turns and scores.
 
 
 \subsection{Data Science Perspective}
@@ -270,7 +270,7 @@ A generative system cannot be evaluated only by whether an HTTP request returns 
 \subsection{System Architecture}
 The application is implemented as a Next.js full-stack web application. The browser communicates with server-side API routes. The server accesses Neon Postgres for structured data and calls a configured LLM provider through a server-only integration.
 
-The main entities are cases, case parties, case evidence, documents, chunks, sessions, session turns and scores.
+The main entities are cases, case parties, case evidence, documents, chunks, sessions, session turns and scores. A practice case may reference a verbatim judgment document through \texttt{cases.source\_document\_id}; the document text is chunked once and reused by both the case dossier and retrieval.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/architecture.png}
@@ -279,15 +279,15 @@ The main entities are cases, case parties, case evidence, documents, chunks, ses
 \end{figure}
  A case has a stable identifier and relates to its evidence and indexed text. A session stores the learner role, duration, status and case identifier. Each dialogue turn is persisted with an actor, speaker, kind, text, citation and sequence number.
 
-\begin{table}[!htbp]\centering\caption{Core data entities used by Courtroom AI.}\label{tab:entities}\begin{tabularx}{0.95\textwidth}{>{\bfseries}p{0.24\textwidth}X}\toprule Entity & Purpose \\ \midrule Cases & Title, court, category, charges and summary for a legal matter. \\ Case parties & Judge, counsel and witness personas used by the simulator. \\ Case evidence & Exhibits with labels, descriptions and case-specific content. \\ Chunks & Section-labelled text passages used by the RAG retriever. \\ Sessions & Learner role, case, duration, status and outcome. \\ Session turns & Ordered student, judge and witness transcript entries. \\ Scores & Argument, objection, composure, legal accuracy and overall feedback. \\ \bottomrule\end{tabularx}\end{table}
+\begin{table}[!htbp]\centering\caption{Core data entities used by Courtroom AI.}\label{tab:entities}\begin{tabularx}{0.95\textwidth}{>{\bfseries}p{0.24\textwidth}X}\toprule Entity & Purpose \\ \midrule Cases & Title, court, category, charges, summary and optional \texttt{source\_document\_id} linking to a judgment document. \\ Documents & Verbatim judgment or trial-dossier text, chunked once for retrieval. \\ Case parties & Judge, counsel and witness personas used by the simulator. \\ Case evidence & Exhibits with labels, descriptions and case-specific content. \\ Chunks & Section-labelled passages used by the RAG retriever (9,862 chunks, 4096-dimensional embeddings). \\ Sessions & Learner role, case, duration, status and outcome. \\ Session turns & Ordered student, judge and witness transcript entries. \\ Scores & Argument, objection, composure, legal accuracy and overall feedback. \\ \bottomrule\end{tabularx}\end{table}
 
 
 \subsection{Legal Judgment Reference Corpus}
-Three landmark 2024 Supreme Court of India judgments were ingested verbatim from official sources to anchor retrieval quality. Each is stored as a separate document with section labels that preserve its paragraph structure.
+The active Neon database (\texttt{snowy-bread-71537502}, rollback branch \texttt{pre-qwen3-backup}) holds 16 documents and 9,862 chunks. Thirteen documents are verbatim Supreme Court judgments: three earlier 2024 judgments (902 chunks in total) and ten landmark judgments added in this build (8,927 chunks). Every chunk was embedded with \texttt{qwen/qwen3-embedding-8b} at 4096 dimensions and no embedding is NULL. Each judgment is stored as a separate document so that its paragraph structure and citation remain visible in retrieved source labels.
 
 \begin{table}[!htbp]
 \centering
-\caption{Landmark 2024 judgments ingested as legal-reference documents.}
+\caption{Earlier 2024 judgments ingested as legal-reference documents (902 chunks in total).}
 \label{tab:judgments}
 \begin{tabularx}{0.95\textwidth}{p{0.30\textwidth}p{0.13\textwidth}p{0.18\textwidth}X}
 \toprule
@@ -300,15 +300,42 @@ Sukanya Shantha v. Union of India & 2024 INSC 753 & 2-Judge (CJI Chandrachud, Pa
 \end{tabularx}
 \end{table}
 
-The corpus now totals 914 indexed chunks across five primary documents: the two seeded simulation cases (12 chunks) and the three judgments (902 chunks). All 914 chunks carry active 4096-dimensional embeddings.
+The ten new judgments were extracted verbatim from Indian Kanoon, not from official Supreme Court PDFs. Extraction used \texttt{scripts/extract-\allowbreak judgments.mjs}; verification used \texttt{node scripts/verify-\allowbreak judgment-corpus.mjs}, which reports 26/26 PASS checks on clean document starts and ends across 1,050,122 extracted words. Their chunk counts are given in Table~\ref{tab:newjudgments}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Ten landmark judgment documents added from Indian Kanoon (8,927 chunks total).}
+\label{tab:newjudgments}
+\begin{tabularx}{0.95\textwidth}{p{0.44\textwidth}p{0.27\textwidth}p{0.12\textwidth}}
+\toprule
+Judgment & Citation & Chunks \\
+\midrule
+Kesavananda Bharati v. State of Kerala & AIR 1973 SC 1461 & 3,549 \\
+ADM Jabalpur v. Shivakant Shukla & AIR 1976 SC 1207 & 1,151 \\
+Maneka Gandhi v. Union of India & 1978 AIR 597 & 742 \\
+Hussainara Khatoon v. State of Bihar & 1979 AIR 1360 & 61 \\
+Vishaka v. State of Rajasthan & AIR 1997 SC 3011 & 33 \\
+D.K. Basu v. State of West Bengal & AIR 1997 SC 610 & 95 \\
+Shreya Singhal v. Union of India & 2015 INSC 257 & 239 \\
+K.S. Puttaswamy v. Union of India & 2017 INSC 801 & 1,214 \\
+Mukesh v. State (NCT of Delhi) & 2017 INSC 448 & 844 \\
+Navtej Singh Johar v. Union of India & 2018 INSC 790 & 999 \\
+\midrule
+Total & & 8,927 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The remaining three documents are trial dossiers: Delhi Liquor (16 chunks), Electoral Bonds (10 chunks) and the Marine Drive \texttt{case-402} dossier (7 chunks). Together with these 33 dossier chunks, the 13 judgment documents bring the retrieval corpus to 9,862 chunks across 16 documents. The 105 practice-dossier chunks described below are embedded separately for the 10 landmark cases.
 
 \subsection{Demonstration Cases}
-The first case is a criminal and corruption matter concerning the 2021--22 Delhi Excise Policy and related CBI/ED proceedings. The second is the constitutional challenge to the Electoral Bonds Scheme, decided in 2024 INSC 113. Both cases are represented by a case summary, parties, evidence exhibits and indexed fact/statute chunks.
-\begin{table}[!htbp]\centering\caption{Real cases used in the short demonstration.}\label{tab:cases}\begin{tabularx}{0.95\textwidth}{p{0.29\textwidth}p{0.20\textwidth}X}\toprule Case & Area & Preparation focus \\ \midrule State v. Arvind Kejriwal & Criminal and corruption & Conspiracy, electronic records, money laundering, summons chronology and bail orders. \\ Association for Democratic Reforms v. Union of India & Constitutional law & Article 19(1)(a), political funding transparency, donor privacy and statutory amendments. \\ \bottomrule\end{tabularx}\end{table}
+The \texttt{cases} table contains 13 practice cases, of which 10 are linked to a judgment document through \texttt{cases.source\_document\_id}. Each landmark dossier has 7--16 parties, 6--7 exhibits and 8--9 research/fact briefs, adding 105 embedded dossier chunks. The public library presents 16 cards: the 10 judgment dossiers and 6 original fictional benchmark cards. \texttt{case-402} is a database case that deliberately has no standalone public-library card; it is reachable through the aliases maintained in \texttt{src/lib/caseAliases.ts} (\texttt{402}, \texttt{pub-1} and \texttt{pub-4}). Other aliases map \texttt{184}/\texttt{case-184} to Electoral Bonds, \texttt{pub-2} to Shreya Singhal, \texttt{pub-3} to Hussainara Khatoon, \texttt{pub-5} to Puttaswamy and \texttt{pub-6} to Delhi Liquor. Trial dossiers such as Delhi Liquor (2021--22 Excise Policy and CBI/ED proceedings) and Electoral Bonds (2024 INSC 113) retain their case summary, parties, exhibits and indexed fact/statute chunks.
+\begin{table}[!htbp]\centering\caption{Representative practice cases in the current library.}\label{tab:cases}\begin{tabularx}{0.95\textwidth}{p{0.29\textwidth}p{0.20\textwidth}X}\toprule Case & Area & Preparation focus \\ \midrule State v. Arvind Kejriwal (Delhi Liquor dossier) & Criminal and corruption & Conspiracy, electronic records, money laundering, summons chronology and bail orders. \\ Association for Democratic Reforms v. Union of India (Electoral Bonds dossier) & Constitutional law & Article 19(1)(a), political funding transparency, donor privacy and statutory amendments. \\ Kesavananda Bharati v. State of Kerala (linked dossier) & Constitutional law & Basic-structure doctrine; 3,549-chunk judgment reused by reference. \\ Marine Drive (\texttt{case-402}) & Criminal procedure & Database case with no public card; resolved by alias. \\ \bottomrule\end{tabularx}\end{table}
 
 
 \subsection{Data Preparation and Schema Design}
-The two demonstration cases are represented as structured seed records. Each record contains a stable identifier, title, legal category, court, charges and a summary. Party records define the judge, counsel and witness roles. Evidence records define exhibits, descriptions and content. The fact sheet is converted into chunks with section labels such as a constitutional article, statutory provision or case fact. This makes the case usable both as visible preparation material and as retrievable context.
+The seeded cases are represented as structured records: a stable identifier, title, legal category, court, charges and summary, with party, exhibit and fact-chunk records. The 10 landmark dossiers add 7--16 parties, 6--7 exhibits and 8--9 research/fact briefs each; 105 dossier chunks were embedded. \texttt{db/schema.sql} includes \texttt{cases.source\_document\_id UUID} as reference schema only --- there is no automatic migration runner; the live Neon database already has the column. This makes each case usable both as visible preparation material and as retrievable context.
 
 
 \begin{figure}[!htbp]
@@ -318,18 +345,18 @@ The two demonstration cases are represented as structured seed records. Each rec
 \label{fig:er}
 \end{figure}
 
-The schema is relational because the entities have clear ownership and lifecycle relationships. A case has many parties, exhibits, documents and chunks. A session belongs to one case and has many turns. A score belongs to one session. The session identifier is used at the API boundary, while the case identifier is used to scope retrieval. This separation prevents a research query from unintentionally mixing one case with another.
+The schema is relational because the entities have clear ownership and lifecycle relationships. A case has many parties and exhibits and may reference one judgment document; documents and dossier fact sheets have many chunks. A session belongs to one case and has many turns; a score belongs to one session. The session identifier is used at the API boundary, while the case identifier scopes retrieval. The \texttt{case-or-doc} scope searches a case's own chunks and, when a link exists, the linked judgment document's chunks by reference, so judgment text is not copied per case (about 146 MB of vector duplication avoided).
 
 \subsection{Hybrid Retrieval Algorithm}
-The RAG implementation follows the procedure below:
+The shared pipeline is \texttt{src/lib/retrieval.ts}: both \texttt{/api/rag/ask} and the evaluation harness \texttt{scripts/eval-retrieval.mts} import the same \texttt{retrieve()} function. The procedure is:
 \begin{enumerate}[label=\arabic*.]
-\item Normalize the question and retain meaningful terms longer than two characters, removing stopwords and preserving section tokens such as \texttt{§ 61(2)}.
-\item Embed the question with \texttt{qwen/qwen3-embedding-8b} via OpenRouter (4096 dimensions). A query-instruction prefix (``Instruct: $\ldots$'') was A/B tested in the ablation and is not applied: it produced no reliable improvement on paired against the plain-query baseline.
-\item If a valid vector is available, search chunks with pgvector cosine distance. Playable-case queries are now executed under the \texttt{case-or-null} predicate (\texttt{case\_id = X OR case\_id IS NULL}) so that the three judgment documents created with \texttt{case\_id IS NULL} are reachable; before this fix, the production path returned zero judgment chunks to every case page.
-\item Compute a keyword score from the fraction of question terms appearing in the chunk text. This is a naive unigram measure with no stopword handling; measured behaviour of the keyword channel is reported only for reference, since the vector channel carries the recall.
-\item Re-rank the top-10 vector candidates with a weighted blend $S(p,q) = 0.4\,K(p,q) + 0.6\,C(p,q)$ and keep the best six.
-\item If vector retrieval is unavailable, load case-scoped chunks and rank them using the keyword score. The keyword fallback remains important for offline operation and for trains of API failure.
-\item Return up to six passages and insert them into the answer prompt.
+\item Normalize the question and retain meaningful terms, preserving section tokens such as \texttt{§ 61(2)}.
+\item Embed the question with \texttt{qwen/qwen3-embedding-8b} via OpenRouter (4096 dimensions). A query-instruction prefix (``Instruct: $\ldots$'') was A/B tested and is not applied: it produced no reliable improvement over the plain-query baseline.
+\item Select a scope: \texttt{case}, \texttt{case-or-null}, \texttt{case-or-doc} or \texttt{global}. For judgment-linked dossiers the production path uses \texttt{case-or-doc}, searching \texttt{case\_id = X OR document\_id = linked judgment}; when no link exists it falls back to \texttt{case-or-null}. Earlier builds used only \texttt{case-or-null}, which made the 13 judgment documents reachable but could not associate a particular judgment with its dossier.
+\item Build keyword candidates with a case-insensitive SQL regex prefilter, ranking them by the number of distinct query terms matched \emph{before} any cap. This replaces an older truncation that kept the oldest 100 matching chunks regardless of relevance.
+\item Retrieve vector candidates with pgvector cosine distance. The candidate limit is configurable; production \texttt{/api/rag/ask} sets \texttt{vectorCandidateLimit: 50}. No HNSW index is used because 4096 dimensions exceed stock pgvector's 2000-dimension HNSW limit.
+\item Merge the keyword and vector pools with the weighted blend $S(p,q) = 0.4\,K(p,q) + 0.6\,C(p,q)$ described below. Curated holding briefs are prepended only above a relevance threshold, with at most three briefs, so that an irrelevant brief cannot occupy an answer slot. Keyword-only and vector-only ablations skip label reranking.
+\item If vector retrieval is unavailable, rank case-scoped chunks by keyword score alone. The fallback remains important for offline operation and transient provider failures. Return up to six passages for the answer prompt.
 \end{enumerate}
 
 
@@ -344,7 +371,7 @@ A simplified ranking expression is:
 \[
 S(p,q) = 0.4 K(p,q) + 0.6 C(p,q),
 \]
-where $K(p,q)$ is keyword overlap between passage $p$ and question $q$, and $C(p,q)$ is the cosine similarity after clamping it to the interpretable range. In fallback mode, $S(p,q)=K(p,q)$. The fallback remains important for reproducibility and for offline operation. After migration, the vector path returns cosine-distance results from 4096-dimensional Qwen3 embeddings.
+where $K(p,q)$ is keyword overlap between passage $p$ and question $q$, and $C(p,q)$ is the cosine similarity after clamping it to the interpretable range. In fallback mode, $S(p,q)=K(p,q)$. The fallback remains important for reproducibility and for offline operation. After migration, the vector path returns cosine-distance results from 4096-dimensional Qwen3 embeddings. In an earlier SQL-only measurement the unindexed vector query had a median latency of 301\,ms and p95 of 650\,ms; because no ANN index is available at 4096 dimensions, this remains a sequential scan over the 9,862-chunk table.
 
 \subsection{Embedding Model and Migration}
 Embedding generation uses \texttt{qwen/qwen3-embedding-8b} (4096 dimensions) through OpenRouter. The migration from the earlier local nomic text embedding (768 dimensions) proceeded in three steps:\\
@@ -355,23 +382,25 @@ Embedding generation uses \texttt{qwen/qwen3-embedding-8b} (4096 dimensions) thr
 The prompt contains the user question and a clearly delimited list of retrieved passages. The system instruction tells the research assistant to answer only from the supplied sources, cite section labels and state plainly when the sources do not cover the question. The courtroom prompt contains case title, court, charges, summary, exhibits, transcript context and the learner's latest submission. A separate system instruction is selected for judge and witness responses. This role separation prevents a witness from speaking like a judge and makes the transcript easier to interpret.
 
 \subsection{API and Component Design}
-The server exposes route handlers for cases, case details, sessions, intros, turns, streaming, verdicts and RAG research. The preparation page calls the case detail and RAG routes. The courtroom page calls session creation and intro routes, and the streaming hook consumes NDJSON responses. The right transcript panel receives the saved transcript plus a temporary streaming item. The component structure therefore mirrors the data flow rather than placing all logic in one page.
+The server exposes route handlers for cases, case details, sessions, intros, turns, streaming, verdicts, witness preparation and RAG research. The preparation page calls the case detail and RAG routes. The courtroom page calls session creation and intro routes, and the streaming hook consumes NDJSON responses. The right transcript panel receives the saved transcript plus a temporary streaming item. The component structure therefore mirrors the data flow rather than placing all logic in one page. A shared \texttt{CaseSwitcher} appears on courtroom setup, in the in-session top bar, on the preparation page, in \texttt{StartCaseModal}, on docket links and on witness-preparation routes; switching cases clears prior session state. Preparation pages for judgment-linked cases show a research-base banner explaining that RAG is grounded in the linked judgment plus the dossier.
 
 \begin{table}[!htbp]
 \centering
 \caption{Important application endpoints.}
 \label{tab:endpoints}
-\begin{tabularx}{0.95\textwidth}{p{0.29\textwidth}p{0.16\textwidth}X}
+\begin{tabularx}{0.95\textwidth}{p{0.33\textwidth}p{0.16\textwidth}X}
 \toprule
 Endpoint & Method & Responsibility \\
 \midrule
-/api/cases & GET & List the two guided demonstration cases. \\
-/api/cases/[id] & GET & Return case, parties, evidence and chunks. \\
+/api/cases & GET & List the public library (16 cards; 13 database cases). \\
+/api/cases/[id] & GET & Return case, parties, evidence and linked-document chunks. \\
 /api/rag/ask & POST & Retrieve sources and generate a case-grounded answer. \\
 /api/sessions & POST & Create a timed practice session. \\
 /api/sessions/[id]/intro & POST & Persist the opening judge turn. \\
-/api/sessions/[id]/stream & POST & Stream reasoning, deltas and final AI turn. \\
+/api/sessions/[id]/advance & POST & Legacy/debug graph advance path. \\
+/api/sessions/[id]/stream & POST & Stream reasoning, deltas and final AI turn (primary path). \\
 /api/sessions/[id]/verdict & POST & Score the transcript and end the session. \\
+/api/witness & POST & Run the witness-preparation coach with the case record. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -379,11 +408,51 @@ Endpoint & Method & Responsibility \\
 \subsection{Session State Machine}
 The intended session states are OPENING, EXAMINATION, OBJECTION, RULING, ARGUMENT, CLOSING and VERDICT. The opening route creates the initial judge turn. A standard learner submission is routed to a witness or judge response. An objection is routed to a judge ruling. A verdict request closes the session and records the score. The status field and end timestamp provide a persistent boundary between a live and completed session.
 
+\subsection{Agent Architecture and LangGraph-Style Control Flow}
+The application does \emph{not} use the LangGraph library. Instead, \texttt{src/lib/graph.ts} implements a LangGraph-inspired plain-async state machine: named nodes hand a plain state object from one step to the next, without a graph runtime or external orchestration service. Figure~\ref{fig:langgraph} shows the entry points, the decision path, the shared transcript and the support agents.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/langgraph-agents.png}
+\caption{LangGraph-style control flow: UI entry points, graph nodes, the shared \texttt{session\_turns} transcript and support agents. Solid edges are application calls; dotted edges are calls to \texttt{llm.ts}; dashed edges are preparation-only research paths. The Mermaid source is reproduced in Appendix~B.}
+\label{fig:langgraph}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Graph nodes and related agents in the current build.}
+\label{tab:agents}
+\begin{tabularx}{0.95\textwidth}{p{0.27\textwidth}X}
+\toprule
+Node / agent & Responsibility \\
+\midrule
+\texttt{runIntroGraph} & Entry point for a new session; forces the \texttt{opening} branch. \\
+\texttt{runAdvanceGraph} & Legacy/debug entry point: loads state, calls \texttt{judgeDecide}, then the selected node. \\
+\texttt{loadState} & Loads the session, case, parties, transcript (\texttt{session\_turns}) and exhibits. \\
+\texttt{judgeDecide} & One LLM call returning JSON \texttt{next} among \texttt{witness\_answer}, \texttt{opponent\_reply}, \texttt{ruling}, \texttt{directions} and \texttt{opening}. \\
+\texttt{actorGenerate} & Generates a witness or opposing-counsel speech for the selected actor. \\
+\texttt{judgeRule} & Produces a ruling, direction or opening in the judge persona. \\
+\texttt{persist} & Writes pending turns through \texttt{agentBus.emit()} into \texttt{session\_turns}. \\
+Live stream responder & Primary browser path (\texttt{/stream}); selects judge for \texttt{objection}/\texttt{judge} kinds and witness otherwise, streams NDJSON \texttt{reasoning}/\texttt{delta}/\texttt{done}, applies \texttt{grounding.ts} (repair once, then refuse) and persists the final turn. \\
+Verdict judge & \texttt{/verdict} agent that scores the persisted transcript. \\
+RAG research support & \texttt{/rag/ask} plus \texttt{retrieval.ts}; grounded preparation, not a speaking role. \\
+Witness-prep coach & \texttt{/witness}; practice feedback, not a courtroom turn. \\
+Student & Human learner; supplies arguments and objections through the UI. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The browser primarily uses \texttt{/api/sessions/\allowbreak[id]/\allowbreak stream}, not \texttt{/advance}. The stream route builds a persona prompt from the case, parties, exhibits and transcript, selects the responder by turn kind, and persists the final turn after the grounding check. \texttt{src/lib/agentBus.ts} is a transcript log rather than a mailbox: \texttt{emit()} flattens typed envelopes into \texttt{session\_turns} and \texttt{readEvents()} reconstructs them. Its actors are fixed (\texttt{student}, \texttt{prosecutor}, \texttt{defense}, \texttt{judge}, \texttt{witness}) and its bus types are \texttt{turn}, \texttt{objection}, \texttt{ruling}, \texttt{event} and \texttt{reasoning}; there is no recipient, routing, acknowledgement or agent-to-agent delivery. Prompt-role personas are not independent services and have no private memory: all roles share the case brief and transcript, and the centralised \texttt{judgeDecide} step selects the next speaker rather than roles negotiating with one another. Every generative node and support agent calls \texttt{src/lib/llm.ts}, so provider selection (Groq primary, OpenRouter fallback) is centralised.
+
+No ACP or A2A protocol is implemented in this build. ACP, the IBM/BeeAI REST agent standard, has merged into \texttt{A2A 1.0 under the Linux Foundation}; a future protocol adapter could expose \texttt{/.well-known/\allowbreak agent-card.json}, \texttt{POST /message:\allowbreak send}, \texttt{POST /message:\allowbreak stream} (SSE) and \texttt{GET /tasks/\{id\}}, while keeping \texttt{session\_turns} as the canonical transcript projection. This is future work only and is not a current capability.
+
+
 \subsection{Security and Privacy Considerations}
 LLM and database credentials are read from server-side environment variables and are not sent to the browser. Session routes compare the stored session owner with the current user identity; the development fallback uses a guest identity for the local demo. Case-specific retrieval is enforced in the database query. Input text is trimmed and capped before being included in prompts. The system should still be deployed with real authentication, rate limiting, audit logging and a policy for handling uploaded documents before being used with private legal material.
 
 \subsection{Scope and isolation}
-\texttt{case-or-null} now means that judgments are reachable from the case pages — this was not the case before the retrieval-layer fix. That said, full matter-versus-matter isolation is deliberately not enforced for judgments, because both playable cases share the same reference corpus. What is enforced is case-to-case isolation between the two simulation cases: Delhi-case queries do not return Electoral Bonds chunks, and vice versa, verified by the regression test T1 (\texttt{scripts/regression-tests.mjs}). The implementation cannot distinguish ``relevant'' from ``irrelevant'' judgment chunks, so a Sita Soren query from the Delhi page will return Sita Soren paragraphs mixed with BNS/PMLA/Aw Adhiniya provisions. That is true in production and is not hidden in this report.
+\texttt{case-or-doc} means that a judgment-linked dossier searches both its own chunks and the chunks of its linked judgment document; \texttt{case-or-null} remains the fallback when no link exists. Judgment text is reused by reference through \texttt{cases.source\_document\_id}, so it is not duplicated for each dossier (about 146 MB of vector duplication avoided). Full matter-versus-matter isolation is deliberately not enforced for judgment documents, because all practice cases share the same 13-document reference corpus. Case-to-case isolation of dossier chunks is preserved: Delhi-case queries do not return Electoral Bonds dossier chunks, and vice versa; an earlier regression check T1 (\texttt{scripts/regression-tests.mjs}, historical) verified this behaviour. The implementation cannot distinguish ``relevant'' from ``irrelevant'' judgment chunks, so a Sita Soren query may return Sita Soren paragraphs mixed with BNS/PMLA/Aw Adhiniya provisions. That is true in production and is not hidden in this report.
 
 \subsection{Courtroom Interaction and Streaming}
 A learner selects a role, either defence counsel or public prosecutor, and selects a duration. The session begins with a judge opening turn. Text submitted to the judge or witness is sent to a streaming endpoint. The server calls the configured provider with streaming enabled and emits newline-delimited events: reasoning steps, text deltas and a final persisted turn. The client reads these events as they arrive. Each delta updates the temporary transcript item, so the response appears progressively on the right side rather than arriving as one delayed block.
@@ -414,14 +483,14 @@ At the end of the session, the verdict route sends the persisted transcript and 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/courtroom-streaming.png}
-\caption{Right-hand transcript panel during a live streamed witness response. The witness states nine summons and the arrest date, and expressly says the record does not state the individual dates --- the behaviour produced by the grounding prompt and the runtime grounding check of \S4.4.}
+\caption{Right-hand transcript panel during a live streamed witness response. The witness states nine summons and the arrest date, and expressly says the record does not state the individual dates --- the behaviour produced by the grounding prompt and the runtime grounding check described in the faithfulness evaluation below.}
 \label{fig:streaming}
 \end{figure}
 
 \section{Results and Discussions}
 \subsection{Functional Results}
-The application was tested using the two guided cases. For each case, the sequence was exercised: case listing, case detail loading, RAG question, session creation, judge intro, streamed learner turn and verdict generation. The responses confirmed that case data and session records were available, the stream produced a final completion event and the verdict was persisted.
-\begin{table}[!htbp]\centering\caption{End-to-end demonstration checks.}\label{tab:results}\begin{tabularx}{0.95\textwidth}{p{0.36\textwidth}ccX}\toprule Check & Delhi case & Bonds case & Observation \\ \midrule Case detail and indexed chunks & Pass & Pass & Each case returned case-specific facts and exhibits. \\ RAG question & 200 & 200 & Answers returned ranked case-scoped source labels. \\ Session creation and intro & 201 & 201 & A live session and opening judge turn were persisted. \\ Real streamed courtroom turn & 200 & 200 & Reasoning, delta and done events were received. \\ Verdict generation & 200 & 200 & Score and judge summary were saved. \\ \bottomrule\end{tabularx}\end{table}
+The application was exercised across the current case library: case listing, case detail loading, RAG question, session creation, judge intro, streamed learner turn and verdict generation. The responses confirmed that case data and session records were available, the stream produced a final completion event and the verdict was persisted. The seven automated Playwright checks summarised in \S\ref{sec:verification} cover the same flow end to end.
+\begin{table}[!htbp]\centering\caption{Representative end-to-end demonstration checks.}\label{tab:results}\begin{tabularx}{0.95\textwidth}{p{0.36\textwidth}p{0.12\textwidth}X}\toprule Check & Result & Observation \\ \midrule Case detail and indexed chunks & Pass & The selected case returned its facts, exhibits and linked-document chunks. \\ RAG question & 200 & Answers returned ranked, scope-filtered source labels. \\ Session creation and intro & 201 & A live session and opening judge turn were persisted. \\ Real streamed courtroom turn & 200 & Reasoning, delta and done events were received. \\ Verdict generation & 200 & Score and judge summary were saved. \\ \bottomrule\end{tabularx}\end{table}
 
 
 
@@ -431,78 +500,49 @@ The application was tested using the two guided cases. For each case, the sequen
 \begin{tikzpicture}
 \begin{axis}[
   ybar,
-  width=0.78\textwidth,
+  width=0.82\textwidth,
   height=7cm,
-  ymin=0, ymax=1.1,
-  ylabel={Score},
-  symbolic x coords={bench-doc,bench-gold,heldout-doc,heldout-gold},
+  ymin=0, ymax=0.7,
+  ylabel={Precision@5},
+  symbolic x coords={keyword-only,vector-only,hybrid-0.4/0.6,hybrid-0.2/0.8,hybrid-0.6/0.4},
   xtick=data,
-  x tick label style={font=\small},
+  x tick label style={font=\small, rotate=25, anchor=east},
   nodes near coords,
   nodes near coords style={font=\small},
-  bar width=26pt,
-  legend style={font=\small, at={(0.5,-0.24)}, anchor=north, legend columns=2},
+  bar width=22pt,
 ]
-\addplot coordinates {(bench-doc,1.0000) (bench-gold,0.6250) (heldout-doc,0.9362) (heldout-gold,0.4958)};
-\addlegendentry{MRR@10}
-\addplot coordinates {(bench-doc,1.0000) (bench-gold,0.5625) (heldout-doc,0.9362) (heldout-gold,0.4500)};
-\addlegendentry{Top-1 accuracy}
+\addplot coordinates {(keyword-only,0.3413) (vector-only,0.5508) (hybrid-0.4/0.6,0.5308) (hybrid-0.2/0.8,0.5600) (hybrid-0.6/0.4,0.5083)};
 \end{axis}
 \end{tikzpicture}
-\caption{Vector-only retrieval measured directly from \texttt{data/eval/ablation\_gold.json}: MRR@10 and top-1 accuracy for the benchmark and held-out question sets, at document level and at gold-chunk (paragraph-anchored) level.}
+\caption{Unified retrieval evaluation, baseline \texttt{data/eval/baseline-after-quality.json} (k=5): precision@5 by ranker. The same harness also reports MRR@10 and citation accuracy (Table~\ref{tab:eval}).}
 \label{fig:evalchart}
 \end{figure}
 
 
-\subsection{Legal Retrieval Evaluation}
-A curated 30-question benchmark was constructed across the five matters in the corpus, using the question style of IndicLegalQA (PMC12166829) and official Supreme Court texts. The questions cover legislative privilege (Sita Soren), remission and executive power (Bilkis Yakub Rasool), prison reform (Sukanya Shantha), electoral funding (Electoral Bonds) and criminal procedure/admissibility (Delhi Liquor). Each question is paired with its expected judgment, citation and supporting paragraph.
+\subsection{Unified Retrieval Evaluation}
+Retrieval is now measured by a single harness, \texttt{scripts/eval-retrieval.mts}, which imports the application's own \texttt{retrieve()} function; \texttt{scripts/eval-rag.mjs} remains a backward-compatible wrapper and the shared labels live in \texttt{scripts/eval-questions.mjs}. This removes the old split between a separate benchmark script and the production path. The checked-in baseline is \texttt{data/eval/baseline-after-quality.json} at $k=5$:
 
 \begin{table}[!htbp]
 \centering
-\caption{Retrieval ablation, global scope. ``doc'' = right document matter; ``gold'' = right document plus paragraph anchor overlap (Jaccard$\ge$0.5), computed only over questions with a non-empty gold set.}
+\small
+\caption{Current unified retrieval baseline (\texttt{data/eval/baseline-after-quality.json}, $k=5$).}
 \label{tab:eval}
-\begin{tabularx}{0.95\textwidth}{p{0.20\textwidth}p{0.17\textwidth}p{0.20\textwidth}p{0.10\textwidth}p{0.11\textwidth}}
+\begin{tabularx}{0.95\textwidth}{p{0.28\textwidth}XXX}
 \toprule
-Ranker & Metric & Set (n) & MRR@10 & Top-1 \\
+Ranker & Precision@5 & MRR@10 & Citation accuracy \\
 \midrule
-vector-only     & doc  & bench (30)   & 1.000 & 1.000 \\
-hybrid-0.2/0.8  & doc  & bench (30)   & 1.000 & 1.000 \\
-hybrid-0.4/0.6 & doc  & bench (30)   & 1.000 & 1.000 \\
-hybrid-0.6/0.4 & doc  & bench (30)   & 0.983 & 0.967 \\
-keyword-only    & doc  & bench (30)   & 0.600 & 0.600 \\
-\midrule
-vector-only     & gold & bench (16)   & 0.625 & 0.562 \\
-hybrid-0.2/0.8  & gold & bench (16)   & 0.645 & 0.625 \\
-hybrid-0.4/0.6 & gold & bench (16)   & 0.645 & 0.625 \\
-hybrid-0.6/0.4 & gold & bench (16)   & 0.614 & 0.562 \\
-keyword-only    & gold & bench (16)   & 0.563 & 0.562 \\
-\midrule
-vector-only     & doc  & held-out (47) & 0.936 & 0.936 \\
-hybrid-0.2/0.8  & doc  & held-out (47) & 0.926 & 0.915 \\
-hybrid-0.4/0.6 & doc  & held-out (47) & 0.915 & 0.894 \\
-hybrid-0.6/0.4 & doc  & held-out (47) & 0.910 & 0.894 \\
-keyword-only    & doc  & held-out (47) & 0.560 & 0.532 \\
-\midrule
-vector-only     & gold & held-out (20) & 0.496 & 0.450 \\
-hybrid-0.2/0.8  & gold & held-out (20) & 0.482 & 0.450 \\
-hybrid-0.4/0.6 & gold & held-out (20) & 0.482 & 0.450 \\
-hybrid-0.6/0.4 & gold & held-out (20) & 0.457 & 0.400 \\
-keyword-only    & gold & held-out (20) & 0.450 & 0.450 \\
+keyword-only     & 0.3413 & 0.5424 & 0.4625 \\
+vector-only      & 0.5508 & 0.8551 & 0.7875 \\
+hybrid 0.4/0.6   & 0.5308 & 0.9056 & 0.8563 \\
+hybrid 0.2/0.8   & 0.5600 & 0.8727 & 0.7875 \\
+hybrid 0.6/0.4   & 0.5083 & 0.8838 & 0.8438 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-A short 30-question benchmark was constructed across the five matters, question style derived from IndicLegalQA and official Supreme Court texts; the questions cover legislative privilege (Sita Soren), remission and executive power (Bilkis Yakub Rasool), prison reform (Sukanya Shantha), electoral funding (Electoral Bonds) and criminal procedure/admissibility (Delhi Liquor). Each question is paired with its expected judgment and citation.
+The hybrid 0.4/0.6 setting has the strongest MRR@10 (0.9056) and citation accuracy (0.8563), while hybrid 0.2/0.8 has the highest precision@5 (0.5600). Keyword-only is clearly weakest across all three metrics, which is why the vector channel carries recall and the keyword channel acts as a candidate generator and offline fallback. The curated holding briefs are counted separately: \texttt{holdings\_top3 = 0.800}, meaning 8 of the 10 landmark holding briefs appear in the top three results; Puttaswamy and Mukesh are the two misses. \texttt{npm run eval:check} fails the build on any metric regression above 0.02 or when \texttt{holdings\_top3} falls below 0.8, so retrieval quality is a release gate rather than a one-off experiment.
 
-Relevance is defined three ways and measured for every cell: (1) lenient (citation substring match), (2) document-level (right document matter), (3) strict (right document AND Jaccard$\ge$0.5 between chunk text and anchor passage; degrades to document-level when the anchor does not exist — the common case for Bilkis, Sukanya and Electoral Bonds, whose chunks carry no explicit paragraph labels).
-
-The bench-set Table above is the current \texttt{data/eval/ablation\_gold.json} output, produced by \texttt{node scripts/ablation-gold.mts}. Gold metrics are shown for the subset of questions whose gold chunk set is non-empty; deriving gold-flex is a separate, stricter exercise than the report claims were known before.
-
-The figures for the held-out set differ systematically from the benchmark (because they were phrased to avoid lexical overlap): the MRR slips from 1.00 to 0.92, the right-document hit rate from 100\% to 93.6\%. That gap reflects the lexical-similarity cheating the benchmark allowed and is the principal reason the held-out set was added.
-
-The Qwen3 query-instruction prefix was A/B tested and is not applied (see \S4.2): it did not improve the paired deltas. Keyword-only is materially worse across every metric.
-
-Per-ranker differences are small (one question moves the MRR by $\pm0.03$). With $n=30$, differences between the three hybrid weightings are noise; any of them, or none, would produce a similar table. Only keyword-only is unambiguously worse.
+\paragraph{Historical note.} The earlier 30-question benchmark and 47-question held-out ablation (\texttt{scripts/ablation-gold.mts}, \texttt{data/eval/ablation\_gold.json}) and the query-prefix A/B study are \emph{historical baselines} from the five-matter corpus. They are retained in the repository for provenance but are superseded by the unified harness above and are not presented as current results.
 
 \subsection{Faithfulness and Grounding Evaluation}
 Before the grounding work, the witness turn invented nine dated summons, a diary entry (``Diary entry 21-03-2024, Para 12'') and a statutory reference (Section 65B of the Indian Evidence Act, 1872 --- the corpus holds BSA \S63). The judge turn imported ``Section 65B of the Information Technology Act, 2000'', a statute that is nowhere in the corpus. The Witness Lab was worse: that route supplied the persona with no case record at all, so it answered ``two summons ... 15 January 2022'' --- wrong count and wrong year.
@@ -511,7 +551,7 @@ Three changes address this. First, the witness and judge prompts now state that 
 
 \begin{table}[!htbp]
 \centering
-\caption{Invented-specifics scan on the final build (\texttt{data/eval/specifics\_scan.json}). Eight detail-probing turns across both playable cases, checked with the same module the application uses at runtime.}
+\caption{Invented-specifics scan on the final build (\texttt{data/eval/specifics\_scan.json}). Eight detail-probing turns across the playable cases, checked with the same module the application uses at runtime.}
 \label{tab:specifics}
 \begin{tabularx}{0.86\textwidth}{>{\bfseries}p{0.26\textwidth}cccX}
 \toprule
@@ -554,18 +594,18 @@ Three caveats are recorded rather than smoothed over. The judge comes from the s
 
 \clearpage
 \subsection{Fixes and their Measured Effect}
-Six changes were applied during this session. Each row states the measured behaviour before the change and the measured behaviour after it. The ``before'' column is taken from the failing output captured in the session log and the ``after'' column from a rerun of the same request against the fixed build. Two rows concern the retrieval layer, three concern generated courtroom content, and one concerns the verdict rubric.
+Six changes were recorded during the earlier iteration and are retained here as a historical record (the embedding row is updated to the current corpus size). Each row states the measured behaviour before the change and after it, taken from captured failing output and a rerun of the same request against the fixed build. Two rows concern the retrieval layer, three concern generated courtroom content, and one concerns the verdict rubric.
 \begin{table}[H]
 \centering
 \small
-\caption{Fixes applied this session. ``Before'' and ``after'' are measured from the same live endpoint reruns.}
+\caption{Historical fixes from the earlier build. ``Before'' and ``after'' were measured from the same live endpoint reruns.}
 \label{tab:fixes}
 \begin{tabularx}{0.98\textwidth}{p{0.27\textwidth}p{0.33\textwidth}p{0.30\textwidth}}
 \toprule
 Fix & Before & After \\
 \midrule
-Null-scope retrieval fix & A query without a case identifier returned zero judgment chunks; the keyword fallback returned Delhi chunks for any question & The same question from the Delhi page now returns Sita Soren chunks; case-to-case isolation still holds (T1) \\
-Embedding migration (pre-existing) & 768-dimensional nomic index & 914 of 914 chunks at 4096 dimensions; no NULL embeddings \\
+Null-scope retrieval fix & A query without a case identifier returned zero judgment chunks; the keyword fallback returned Delhi chunks for any question & The same question from the Delhi page now returns Sita Soren chunks; case-to-case isolation still held in the historical T1 check \\
+Embedding migration (pre-existing) & 768-dimensional nomic index & 9,862 of 9,862 chunks at 4096 dimensions; no NULL embeddings \\
 Grounding prompts for witness and judge & Nine dated summons, a fictional diary entry and Section 65B before the fix & Answers now defer to the record for missing specifics \\
 Runtime grounding check & Not implemented; invention depended on prompt wording alone & Eight detail-probing turns checked against the record: 0 violations; failing turns are regenerated once, then withheld \\
 Witness Lab case record & The persona received no exhibits or facts and answered ``two summons ... 15 January 2022'' & The record is supplied to the persona; the answer quotes Exhibit A and refuses to add dates \\
@@ -577,45 +617,40 @@ Index check & not previously checked & No ANN index exists; the table is scanned
 \FloatBarrier
 
 \subsection{Fixes that Were Not Applied}
-Four candidate improvements were measured or scoped and deliberately not applied.
+Four candidate improvements were measured or scoped in the earlier iteration and deliberately not applied; they are recorded here for provenance.
 \begin{itemize}
-\item \textbf{Hybrid weight retune.} Measured. The differences between the three hybrid weightings on the 30-question benchmark move the MRR by roughly $0.03$ and are driven by a single question, so no change was made.
-\item \textbf{Query instruction prefix for qwen3-embedding.} A/B tested with the prefix-ablation script. There was no consistent win: held-out gold MRR improved from 0.496 to 0.549 for vector-only, but the case-scoped hybrid-0.4/0.6 configuration regressed sharply (MRR 0.43 to 0.20). The prefix therefore remains an opt-in parameter that the application does not set.
+\item \textbf{Hybrid weight retune (historical).} Measured on the earlier 30-question benchmark, where differences between weightings moved MRR by roughly $0.03$. The current unified baseline (Table~\ref{tab:eval}) is the basis for present decisions.
+\item \textbf{Query instruction prefix for qwen3-embedding (historical).} A/B tested with \texttt{scripts/prefix-ab.mts}. There was no consistent win: held-out gold MRR improved from 0.496 to 0.549 for vector-only, but the case-scoped hybrid-0.4/0.6 configuration regressed sharply (MRR 0.43 to 0.20). The prefix therefore remains an opt-in parameter that the application does not set.
 \item \textbf{Retriever with an explicit reranker.} Would require a new paid API dependency and was deferred pending authorisation.
 \item \textbf{Halfvec(4096) HNSW index.} A candidate for approximate-nearest-neighbour retrieval. Stock pgvector caps \texttt{hnsw} at 2000 dimensions, so a 4096-dimensional vector column would need either the \texttt{halfvec} storage type or a dimension reduction, neither validated at this corpus size.
 \end{itemize}
 
-\subsection{Testing Methodology}
-Testing was performed at three levels. First, build verification checked that the Next.js application compiled and TypeScript page data was valid. Second, API smoke tests exercised case listing, case detail, RAG, session creation, intro, stream and verdict routes. Third, an end-to-end session test repeated the same flow independently for both demonstration cases. The stream was not considered successful merely because it returned status 200; the test also inspected the event types and required the final \texttt{done} event.
-
-A self-hosted regression suite lives at \texttt{scripts/regression-tests.mjs}. 9 of 9 runnable tests passed on this session --- case-scope isolation (Delhi question returns no Electoral Bonds chunks), verdict-schema JSON validity, expired-session conflict, missing-session 404, and stream completion. The one skipped test (wrong-owner access) requires a second authenticated user, which would require a DB write not authorised in this task.
+\subsection{Verification and Testing Methodology}\label{sec:verification}
+Testing is organised into two repeatable gates. \texttt{npm run verify} is fully offline: it runs the Next.js production build, \texttt{npx tsc --noEmit} and \texttt{npm run eval:check}, the last of which fails on a metric regression greater than 0.02 or when \texttt{holdings\_top3} falls below 0.8. \texttt{npm run verify:e2e} (the alias of \texttt{npm run test:e2e}) runs \texttt{scripts/e2e-smoke.mjs} against an already running server. The smoke script falls back to \texttt{/usr/bin/chromium --no-sandbox} when the bundled Playwright Chromium is unavailable. All seven Playwright checks passed on the current build; \texttt{npm run eval:check}, \texttt{npm run test:e2e}, \texttt{npm run build} and \texttt{npx tsc --noEmit} also pass. The earlier nine-case API regression suite at \texttt{scripts/regression-tests.mjs} (9 of 9 runnable checks, one skipped wrong-owner test) is retained as an earlier-build artifact, not as the current gate.
 
 \begin{table}[!htbp]
 \centering
-\caption{Regression suite actually executed against the running application. Output is reproduced verbatim in the appendix and re-run on every verification pass.}
+\caption{Seven Playwright checks in \texttt{scripts/e2e-smoke.mjs} (\texttt{npm run verify:e2e}); all passed.}
 \label{tab:testcases}
-\begin{tabularx}{0.97\textwidth}{p{0.07\textwidth}p{0.30\textwidth}p{0.11\textwidth}X}
+\begin{tabularx}{0.97\textwidth}{p{0.07\textwidth}p{0.34\textwidth}X}
 \toprule
-ID & Assertion & Result & Observed evidence \\
+\# & Check & Observation \\
 \midrule
-T0 & A session can be created & Pass & HTTP 201 with a session identifier returned. \\
-T1 & Case-scope isolation holds & Pass & A Delhi-case query returned no Electoral Bonds chunk; returned labels are Delhi provisions and judgment chunks only. \\
-T2a & The opening judge turn is created & Pass & HTTP 201 from \texttt{POST /api/sessions/\{id\}/intro}. \\
-T2b & A verdict closes the session & Pass & HTTP 200 from \texttt{POST /api/sessions/\{id\}/verdict}; the session is marked ended. \\
-T2c & An ended session rejects further turns & Pass & A second intro on the ended session returned HTTP 409. \\
-T3 & A session is unreachable by another user & Skipped & Requires a second authenticated user, which would need a database write that was not authorised. \\
-T4 & A missing session is not found & Pass & HTTP 404 for an unknown session identifier. \\
-T5 & A streamed turn terminates correctly & Pass & NDJSON event sequence was reasoning, then many delta events, then a final \texttt{done} event. \\
-T6 & The verdict is valid structured JSON & Pass & All five rubric fields were numbers within $[0,10]$ in the returned record. \\
-T7 & Retrieval returns source labels & Pass & Six non-empty section labels were returned for the query. \\
+1 & Courtroom case switcher & Switching the case in the courtroom clears prior session state. \\
+2 & Start New Case modal & The modal opens and creates a session for the chosen case. \\
+3 & Preparation case switcher & The preparation page updates its case context. \\
+4 & RAG grounded answer & The answer carries scope-filtered source labels. \\
+5 & Case alias resolution & Aliases such as \texttt{402}, \texttt{184} and the \texttt{pub-*} forms resolve to canonical cases. \\
+6 & Docket canonical links & Docket links resolve to canonical case identifiers. \\
+7 & In-session case switcher & The top-bar switcher updates the active case and session. \\
 \midrule
-\multicolumn{4}{l}{\textbf{Total executed:} 9 tests, 0 failed, 1 skipped.} \\
+\multicolumn{3}{l}{\textbf{Total executed:} 7 checks, 0 failed.} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Observed Results}
-The case API returned the two intended identifiers: \texttt{delhi-\allowbreak liquor-\allowbreak 2022} and \texttt{electoral-\allowbreak bonds-\allowbreak 2024}. The case detail responses contained indexed chunks and evidence for both cases. The tested Delhi-case RAG question returned six source labels (two statutes, one BSA section, three case facts), each grounded in the linked corpus. Both sessions returned HTTP 201 during creation and intro, HTTP 200 for streaming, and HTTP 200 for verdict generation. Each stream contained reasoning events, multiple delta events and a final \texttt{done} event. All captured results are from the current live build; artefacts under \texttt{data/eval/} record the retrieval benchmark.
+The case API returned the current library of 16 cards backed by 13 database cases, including \texttt{delhi-\allowbreak liquor-\allowbreak 2022}, \texttt{electoral-\allowbreak bonds-\allowbreak 2024} and the judgment-linked landmark dossiers. Case detail responses contained indexed chunks, evidence and, where applicable, the linked judgment document. A RAG question returned source labels grounded in the selected scope, with judgment text reused by reference rather than duplicated. Sessions returned HTTP 201 at creation and intro and HTTP 200 for streaming and verdict generation. Each stream contained reasoning events, multiple delta events and a final \texttt{done} event. Artefacts under \texttt{data/eval/} record the unified retrieval baseline, and \texttt{scripts/e2e-smoke.mjs} records the seven current UI checks.
 
 \subsection{Discussion of the Results}
 The results demonstrate that the project is not limited to a static front-end mockup. The case listing is connected to database records, the RAG answer is connected to case chunks, the courtroom response is connected to an upstream streaming model and the verdict is connected to a persisted session transcript. The source labels are especially valuable in a data-science context because they provide a trace from input question to retrieved evidence to generated answer.
@@ -666,37 +701,37 @@ The verdict stage translates the transcript into an educational summary instead 
 \end{figure}
 
 \subsection{Limitations}
-The measured limitations of this build are as follows. Each is stated with the measurement that supports it.
+The measured limitations of this build are as follows. Each is stated with the evidence that supports it.
 
 \begin{itemize}
-\item \textbf{Corpus size and paragraph labelling.} Only 8 of 914 chunks (0.87\%) carry an explicit ``Para $N$'' label; Bilkis and Sukanya have one each and Electoral Bonds has none. Paragraph-level relevance can therefore only be scored strictly for a subset (16 of 30 benchmark questions and 20 of 47 held-out questions); the remainder are scored at document level.
-\item \textbf{Judgment chunks are shared across case pages.} Under the \texttt{case-or-null} scope a Delhi-case question may return Sita Soren, Bilkis and Sukanya chunks alongside Delhi chunks. Case-to-case isolation between the two simulation cases is verified (regression test T1), but matter-to-matter isolation is not enforced.
-\item \textbf{No ANN index.} \texttt{pg\_indexes} on \texttt{chunks} contains only the primary key and the \texttt{case\_id} and \texttt{document\_id} b-trees, so every vector query is a sequential scan (measured median 96.4\,ms over 20 runs at 914 chunks). This will not hold at corpus scale.
-\item \textbf{Keyword channel is weak.} The keyword-only ablation reached document-level P@5 of 0.360 (benchmark) and 0.340 (held-out) against 0.733--0.747 for the vector path.
-\item \textbf{Verdict scores are not reproducible.} Five identical transcripts produced overall scores of 8, 6, 7, 5 and 7 (mean 6.6, range 5--8) even after the temperature was set to zero, because the OpenAI-compatible relay does not honour the temperature lock.
-\item \textbf{Faithfulness was judged by an LLM, not a human.} 7 of 20 questions produced scoreable claims; the remaining 13 were abstentions that produced no atomic claims. A human audit of a sample is still required before the number is treated as a quality guarantee.
-\item \textbf{Benchmark and held-out sets are not independent of the corpus.} All questions were authored against the same five matters the retriever searches. They measure internal consistency, not general legal-retrieval quality. The held-out set was written to avoid lexical overlap with the source passages, which is why its numbers are lower (MRR 0.936 versus 1.000 document-level).
+\item \textbf{Corpus scale and label coverage.} The live corpus has 16 documents and 9,862 chunks, including 13 judgment documents. Paragraph-level labels remain incomplete, and the unified evaluation reaches \texttt{holdings\_top3 = 0.800}: 8 of 10 landmark holding briefs appear in the top three, with Puttaswamy and Mukesh the two misses.
+\item \textbf{No approximate-nearest-neighbour index.} Stock pgvector caps HNSW at 2000 dimensions while the Qwen3 embeddings are 4096-dimensional, so every vector query scans the table. An earlier SQL-only measurement gave median 301\,ms and p95 650\,ms at the previous corpus size; the current 9,862 chunks make this a scaling concern.
+\item \textbf{Verdict scores are not reproducible.} Five identical transcripts produced overall scores of 8, 6, 7, 5 and 7 (mean 6.6, range 5--8) even with the temperature set to zero, because the OpenAI-compatible relay does not honour the temperature lock.
+\item \textbf{RAG evaluation is corpus-internal.} The shared labels were authored against the same corpus the retriever searches, so the metrics measure internal consistency rather than general legal-retrieval quality; a corpus-external benchmark is still needed.
+\item \textbf{Judgment chunks are shared across dossiers.} Under \texttt{case-or-doc} a linked dossier searches its judgment document by reference, and all cases share the 13-document judgment corpus. Matter-to-matter isolation of judgment text is therefore not enforced, although dossier chunks remain case-scoped.
+\item \textbf{Faithfulness was judged by an LLM, not a human.} The judge comes from the same vendor as the generator, and only 5 of 20 questions yielded scoreable claims (24 claims); a human audit is still required before the 91.7\% figure is treated as a quality guarantee.
+\item \textbf{No agent protocol or private agent memory.} There is no ACP/A2A implementation, no message routing and no per-agent memory: \texttt{agentBus} is a transcript log and all prompt roles share the case brief and transcript.
 \item \textbf{Generated answers still require human verification.} The simulator is an educational tool, not legal advice; the named parties are public-record parties in the underlying matters, while the judge, counsel and witness personas are fictional.
 \end{itemize}
 
 \section{Conclusion}
-Courtroom AI demonstrates how retrieval, structured case data and streaming language-model interaction can be combined into a practical legal-education workflow. The learner begins with one of two real Indian cases, studies its facts and exhibits, asks questions grounded in the case corpus (reinforced by three verbatim 2024 Supreme Court judgments), and then enters a short timed courtroom. The learner can submit an argument, raise an objection, receive a real streamed judge or witness response on the right-side panel and finish with a rubric-based verdict report.
+Courtroom AI demonstrates how retrieval, structured case data and streaming language-model interaction can be combined into a practical legal-education workflow. The learner begins with one of 16 public library cards backed by 13 database cases, studies its facts and exhibits, asks questions grounded in a corpus of 16 documents and 9,862 chunks (13 verbatim Supreme Court judgments and 3 trial dossiers), and then enters a short timed courtroom. The learner can submit an argument, raise an objection, receive a real streamed judge or witness response on the right-side panel and finish with a rubric-based verdict report.
 
-The implementation meets the central objectives of the mini-project: it is case-specific, persistent, interactive and verifiable through API and UI flows. The server-side duration checks complement the client timer, while source labels make RAG answers more transparent. It is also measurable: a five-cell retrieval ablation over a 30-question benchmark and a 47-question held-out set, a claim-level faithfulness judge, an eight-question not-in-corpus test, an invented-specifics scan of courtroom turns, a five-run verdict-variance test and a nine-case regression suite are all part of the repository and all report their failures as well as their passes.
+The implementation meets the central objectives of the mini-project: it is case-specific, persistent, interactive and verifiable through API and UI flows. The server-side duration checks complement the client timer, source labels make RAG answers more transparent, and \texttt{case-or-doc} reuses linked judgment text without duplication. It is also measurable: the unified retrieval harness, a claim-level faithfulness judge, an eight-question not-in-corpus test, an invented-specifics scan of courtroom turns, a five-run verdict-variance test, a 26/26 judgment-corpus verification and seven automated E2E checks are all part of the repository and report failures as well as passes.
 
-Two measured results changed the design. First, the retrieval layer previously excluded every judgment chunk from case pages; after the scope fix, a Sita Soren question raised from the Delhi case page returns the Sita Soren paragraphs it should. Second, the witness and judge prompts previously permitted invention; after grounding them, a request for nine summons dates is answered with the record's own limit --- nine summons, arrest on 21 March 2024, and an explicit statement that the record does not state the individual dates. Remaining weaknesses --- paragraph labels on 0.87\% of chunks, no approximate-nearest-neighbour index, and verdict scores that vary between 5 and 8 on an identical transcript --- are stated in \S4.8 rather than smoothed over.
+Two measured results changed the design. First, the retrieval layer previously excluded every judgment chunk from case pages; after the scope fix, and later the \texttt{case-or-doc} link, a Sita Soren question raised from a case page returns the Sita Soren paragraphs it should. Second, the witness and judge prompts previously permitted invention; after grounding them, a request for nine summons dates is answered with the record's own limit --- nine summons, arrest on 21 March 2024, and an explicit statement that the record does not state the individual dates. Remaining weaknesses --- incomplete paragraph labels, \texttt{holdings\_top3 = 0.800}, no approximate-nearest-neighbour index, and verdict scores that vary between 5 and 8 on an identical transcript --- are stated in the Limitations subsection rather than smoothed over.
 
 
 \subsection{Future Enhancements}
 The following remain open, in the order the measurements suggest they matter.
 
 \begin{enumerate}[label=\arabic*.]
-\item \textbf{Paragraph-preserving re-ingestion.} Split the judgment text on paragraph markers instead of a sliding word window, so that every chunk carries its paragraph number. This would raise paragraph-label coverage from 8/914 to the paragraph count of the three judgments and would let the strict metric be applied to the whole question set. Cost: one re-ingest of 914 chunks plus one embedding pass at \$0.02 per million tokens.
-\item \textbf{Approximate nearest-neighbour index.} Introduce \texttt{halfvec(4096)} with an HNSW index, or reduce the stored dimension, so that the sequential scan measured at 96\,ms does not become the bottleneck as the corpus grows.
-\item \textbf{Question-level scope selection.} Make the scope dynamic: case chunks plus only those judgment documents whose subject the question touches, instead of all judgment chunks.
-\item \textbf{Deterministic verdicts.} Replace the free-form rubric call with a scored rubric evaluated by a deterministic procedure, so that identical transcripts produce identical reports.
-\item \textbf{Human-graded faithfulness sample.} Have a second reviewer label a sample of the judged claims so the LLM judge's agreement rate can be reported.
-\item \textbf{Expanded corpus.} Extend from two playable cases to the ten-case corpus the project plan anticipates, ingesting further judgments and statutes through the existing pipeline.
+\item \textbf{A2A 1.0 protocol adapter.} Expose the agents through an agent card, \texttt{POST /message:\allowbreak send}, \texttt{POST /message:\allowbreak stream} (SSE) and \texttt{GET /tasks/\{id\}}, while retaining \texttt{session\_turns} as the transcript projection. ACP has merged into A2A 1.0 under the Linux Foundation; nothing in the current build implements either protocol.
+\item \textbf{Per-agent memory and mailbox.} Move from a flat transcript log to addressed messages with acknowledgement, and give the graph roles private memory so that they can act as distinct services rather than prompt roles.
+\item \textbf{Paragraph-level labels and labels for the expanded corpus.} Re-ingest judgments on paragraph markers and extend relevance labels across all 13 judgment documents instead of only the earlier subset.
+\item \textbf{ANN index via supported dimensionality.} Use \texttt{halfvec} storage or dimension reduction permitted by pgvector, so that the sequential scan over 9,862 chunks does not become the bottleneck.
+\item \textbf{Deterministic verdicts.} Replace the free-form rubric call with a deterministic scoring procedure so identical transcripts produce identical reports.
+\item \textbf{Human faithfulness audit and corpus-external evaluation.} Have a second reviewer label a sample of judged claims and evaluate retrieval on questions not authored from the indexed corpus.
 \end{enumerate}
 
 \section*{Appendix A: Reproducibility}
@@ -706,8 +741,8 @@ The following remain open, in the order the measurements suggest they matter.
 \begin{itemize}
 \item Project: \texttt{snowy-bread-71537502} (branch \texttt{main}, \texttt{aws-ap-southeast-1})
 \item Rollback branch: \texttt{pre-qwen3-backup}
-\item Active schema: \texttt{vector(4096)} on \texttt{chunks.embedding}; documents: 5 rows; chunks used by retrieval: 914; embedding backfill verified complete by \texttt{SELECT count(*) FROM chunks WHERE embedding IS NULL} returning 0.
-\item Embedding model: \texttt{qwen/qwen3-embedding-8b} via OpenRouter; generation class: cloud, not local CPU.
+\item Active schema: \texttt{vector(4096)} on \texttt{chunks.embedding}; 16 documents / 9,862 chunks (13 judgment documents, 3 trial dossiers); 13 rows in \texttt{cases}; \texttt{cases.source\_document\_id} present in the live database; embedding backfill verified complete by \texttt{SELECT count(*) FROM chunks WHERE embedding IS NULL} returning 0.
+\item Embedding model: \texttt{qwen/qwen3-embedding-8b} via OpenRouter (4096 dimensions); generation class: cloud, not local CPU.
 \end{itemize}
 
 \subsection*{A.2 Environment variables expected (names only, values are secret)}
@@ -720,40 +755,52 @@ The following remain open, in the order the measurements suggest they matter.
 \item Misc: \texttt{FIRECRAWL\_API\_KEY}, \texttt{HF\_TOKEN}, \texttt{NEXT\_PUBLIC\_APP\_URL}
 \end{itemize}
 
-\subsection*{A.3 Scripts used in the migration}
+\subsection*{A.3 Current and historical scripts}
 \begin{itemize}
-\item \texttt{extract-judgments.mjs} --- PDF to JSON extraction of the three 2024 judgments from public Supreme Court PDFs.
-\item \texttt{ingest-judgments.mjs} --- canonicalises judgment text, chunks \texttt{judgment} documents and inserts \texttt{chunks} rows.
+\item \texttt{extract-judgments.mjs} --- extracts the ten landmark judgments verbatim from Indian Kanoon.
+\item \texttt{verify-judgment-corpus.mjs} --- 26/26 checks on judgment starts, ends and word counts (1,050,122 words).
+\item \texttt{ingest-judgments.mjs} --- canonicalises judgment text, chunks judgment documents and inserts \texttt{chunks} rows.
 \item \texttt{migrate-embeddings.mjs} --- alters schema to \texttt{vector(4096)}, nulls legacy embeddings, re-embeds through OpenRouter.
-\item \texttt{run-legal-eval.mjs} --- 30-question retrieval benchmark across the five matters; writes the JSON report.
 \item \texttt{backfill-embeddings.mjs} --- generic NULL-embedding backfill with \texttt{BATCH\_SIZE} and \texttt{LIMIT} controls.
-\item \texttt{eval-rag.mjs} --- earlier harness (20-question subset, hybrid weights), superseded by \texttt{run-legal-eval.mjs}.
-\item \texttt{ablation-gold.mts} --- current five-cell ablation with document-level and gold-chunk metrics over the benchmark and held-out sets; writes \texttt{data/eval/ablation\_gold.json}.
-\item \texttt{build-gold-chunks.mts} --- builds \texttt{data/eval/gold\_chunks.json}: the gold chunk identifiers per question, and the list of questions whose gold target could not be found.
-\item \texttt{prefix-ab.mts} --- A/B test of the qwen3 query-instruction prefix.
-\item \texttt{eval-faithfulness.mts} --- claim-level LLM-judge faithfulness with abstention classification; writes \texttt{data/eval/faithfulness.json}.
-\item \texttt{not-in-corpus.mts} --- eight questions whose answers are absent from the corpus; records whether the system abstains, hedges or invents.
-\item \texttt{regression-tests.mjs} --- nine end-to-end regression tests over the live API.
+\item \texttt{eval-retrieval.mts} --- current unified harness; imports the app's \texttt{retrieve()}, writes \texttt{data/eval/baseline-after-quality.json}, and with \texttt{--check} enforces the quality gate.
+\item \texttt{eval-questions.mjs} --- shared labels used by the unified harness.
+\item \texttt{eval-rag.mjs} --- backward-compatible wrapper around the unified harness.
+\item \texttt{eval:check} / \texttt{verify} / \texttt{verify:e2e} --- npm gates for metric regression, offline build/type-check, and the seven Playwright checks.
+\item \texttt{e2e-smoke.mjs} --- seven Playwright UI checks (requires a running server).
+\item \texttt{eval-faithfulness.mts} --- claim-level LLM-judge faithfulness with abstention classification.
+\item \texttt{not-in-corpus.mts} --- eight questions whose answers are absent from the corpus.
+\item \texttt{scan-specifics.mts} --- invented-specifics scan of courtroom turns.
+\item \texttt{regression-tests.mjs} --- historical nine-case API regression suite (one skipped wrong-owner check).
+\item Historical only: \texttt{run-legal-eval.mjs}, \texttt{ablation-gold.mts}, \texttt{build-gold-chunks.mts}, \texttt{prefix-ab.mts} --- the earlier 30/47-question ablation and prefix A/B study, superseded by \texttt{eval-retrieval.mts}.
 \end{itemize}
 
 \subsection*{A.4 Commands}
 {\footnotesize
 \begin{verbatim}
+# offline verification gate (build + tsc --noEmit + eval:check)
+npm run verify
+npm run eval:check                                # metric gate only
+node --experimental-strip-types scripts/eval-retrieval.mts
+
+# live-server gates (start `npm run dev` in another terminal first)
+npm run verify:e2e                                # seven Playwright checks
+npm run test:e2e                                  # alias of verify:e2e
+
+# corpus and faithfulness checks
+node scripts/verify-judgment-corpus.mjs           # 26/26 checks
+node --experimental-strip-types scripts/eval-faithfulness.mts
+node --experimental-strip-types scripts/scan-specifics.mts
+node --experimental-strip-types scripts/not-in-corpus.mts
+
+# regenerate this report
 cd report
 pdflatex CourtroomAI_MiniProject_Report.tex
 pdflatex CourtroomAI_MiniProject_Report.tex
-node scripts/regression-tests.mjs                 # regression suite
-node --experimental-strip-types scripts/ablation-gold.mts
-node --experimental-strip-types scripts/build-gold-chunks.mts
-node --experimental-strip-types scripts/eval-faithfulness.mts
-node --experimental-strip-types scripts/prefix-ab.mts
-node --experimental-strip-types scripts/not-in-corpus.mts
-node scripts/measure-latency.mjs
 \end{verbatim}
 }
 
-\subsection*{A.4a Regression suite output (verbatim)}
-Captured with \texttt{node scripts/regression-tests.mjs} against the running application. The T5 event list is abbreviated here; the full sequence is reasoning, then many delta events, then a final \texttt{done} event.
+\subsection*{A.4a Historical regression suite output (verbatim)}
+Captured with \texttt{node scripts/regression-tests.mjs} against an earlier build of the application; the current gate is the seven-check E2E suite in \S\ref{sec:verification}. The T5 event list is abbreviated here; the full sequence is reasoning, then many delta events, then a final \texttt{done} event.
 {\footnotesize
 \begin{verbatim}
 PASS  T1 case-scope isolation
@@ -774,12 +821,49 @@ PASS  T7 source labels non-empty
 \subsection*{A.5 Claims that could not be re-verified}
 \begin{itemize}
 \item The \texttt{pre-qwen3-backup} rollback integrity was not re-verified from scratch; it is a Neon branch created on the live project and assumed intact.
-\item Regression test T3 (wrong-owner access) was \emph{skipped}: proving it needs two authenticated users, which would require a database write that was not authorised for this task.
-\item The faithfulness harness depends on an LLM judge from the same vendor as the generator, and 13 of 20 questions produced no scoreable claims; the reported 77\% therefore rests on 7 questions and 31 claims, not on the full set.
-\item The earlier hybrid numbers in \texttt{data/eval-results.json} are from a pre-migration 20-question run and are superseded by \texttt{data/eval/ablation\_gold.json}.
-\item Benchmarks were run on a derived corpus whose questions were authored against the five matters. They do not constitute a general-purpose legal-retrieval leaderboard result, and the held-out set was written by the same pipeline.
+\item The historical regression test T3 (wrong-owner access) was \emph{skipped}: proving it needs two authenticated users, which would require a database write that was not authorised for that task.
+\item The faithfulness harness depends on an LLM judge from the same vendor as the generator, and 13 of 20 questions produced no scoreable claims; the reported 91.7\% therefore rests on 5 questions and 24 claims, not on the full set.
+\item The earlier ablation numbers in \texttt{data/eval/ablation\_gold.json} come from the historical 30/47-question runs; the current gate is \texttt{data/eval/baseline-after-quality.json} via \texttt{npm run eval:check}.
+\item The unified labels were authored against the same 16-document corpus the retriever searches. They do not constitute a general-purpose legal-retrieval leaderboard result.
 \item \texttt{pre-qwen3-backup} contents were not compared chunk-by-chunk against the migrated branch.
 \end{itemize}
+
+
+\section*{Appendix B: Agent-Flow Mermaid Source}
+\addcontentsline{toc}{section}{Appendix B: Agent-Flow Mermaid Source}
+The Mermaid source below reproduces the LangGraph-style control flow of Figure~\ref{fig:langgraph} and is kept with the report for reproducibility. Solid arrows are application calls, dotted arrows are \texttt{llm.ts} calls and dashed arrows are preparation-only research paths.
+{\footnotesize
+\begin{verbatim}
+flowchart TD
+  UI["Student UI /courtroom"] --> INTRO["runIntroGraph"]
+  UI --> ADV["runAdvanceGraph (legacy)"]
+  UI --> STREAM["/stream live Judge or Witness responder"]
+  UI --> VERDICT["/verdict Bench scoring agent"]
+  INTRO --> LS["loadState"]
+  ADV --> LS
+  LS -->|intro: opening| JR["judgeRule Judge agent"]
+  LS -->|advance| JD["judgeDecide Judge / orchestrator"]
+  JD --> DEC{"nextActor"}
+  DEC -->|witness_answer| AGW["actorGenerate Witness agent"]
+  DEC -->|opponent_reply| AGO["actorGenerate Opposing Counsel agent"]
+  DEC -->|ruling / directions / opening| JR
+  AGW --> PERSIST["persist via agentBus.emit"]
+  AGO --> PERSIST
+  JR --> PERSIST
+  PERSIST --> TURNS[("session_turns shared transcript")]
+  STREAM -->|reasoning + delta + done| TURNS
+  VERDICT -->|reads transcript| TURNS
+  RAG["/rag/ask + retrieval.ts research support"] -.->|prep research, not trial turns| TURNS
+  WITNESS["/witness prep coach"] -.->|prep practice, not trial turns| TURNS
+  JD -.-> LLM["llm.ts Groq primary / OpenRouter fallback"]
+  AGW -.-> LLM
+  AGO -.-> LLM
+  JR -.-> LLM
+  STREAM -.-> LLM
+  VERDICT -.-> LLM
+  WITNESS -.-> LLM
+\end{verbatim}
+}
 
 \begin{thebibliography}{9}
 \bibitem{rag} P. Lewis et al., ``Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,'' \emph{Advances in Neural Information Processing Systems}, 2020.
@@ -795,5 +879,7 @@ PASS  T7 source labels non-empty
 \bibitem{sukanya} Sukanya Shantha v. Union of India, 2024 INSC 753, Supreme Court of India.
 \bibitem{qwen} Y. Zhang, M. Li, D. Long, X. Zhang, H. Lin et al. \texttt{Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models}. arXiv:2506.05176, 2025.
 \bibitem{indiclegalqa} Pandey et al., ``Dataset for legal question answering system in the Indian judiciary context,'' \emph{Data in Brief} 60 (2025) 111647. DOI: 10.17632/gf8n8cnmvc.2.
+\bibitem{indiankanoon} Indian Kanoon, ``Supreme Court judgments (verbatim text),'' public legal text archive, 2026.
+\bibitem{a2a} Linux Foundation, ``Agent2Agent (A2A) Protocol 1.0,'' 2026.
 \end{thebibliography}
 \end{document}

@@ -1,5 +1,5 @@
 \contentsline {section}{List of Figures}{iii}{}%
-\contentsline {section}{List of Tables}{iv}{}%
+\contentsline {section}{List of Tables}{v}{}%
 \contentsline {section}{\numberline {1}Introduction}{1}{}%
 \contentsline {subsection}{\numberline {1.1}Background}{1}{}%
 \contentsline {subsection}{\numberline {1.2}Problem Statement}{1}{}%
@@ -15,32 +15,35 @@
 \contentsline {subsection}{\numberline {2.6}Evaluation of Generated Output}{4}{}%
 \contentsline {section}{\numberline {3}Data and Methods}{5}{}%
 \contentsline {subsection}{\numberline {3.1}System Architecture}{5}{}%
-\contentsline {subsection}{\numberline {3.2}Legal Judgment Reference Corpus}{5}{}%
-\contentsline {subsection}{\numberline {3.3}Demonstration Cases}{7}{}%
-\contentsline {subsection}{\numberline {3.4}Data Preparation and Schema Design}{7}{}%
-\contentsline {subsection}{\numberline {3.5}Hybrid Retrieval Algorithm}{7}{}%
-\contentsline {subsection}{\numberline {3.6}Embedding Model and Migration}{9}{}%
-\contentsline {subsection}{\numberline {3.7}Prompt Construction}{10}{}%
-\contentsline {subsection}{\numberline {3.8}API and Component Design}{10}{}%
-\contentsline {subsection}{\numberline {3.9}Session State Machine}{11}{}%
-\contentsline {subsection}{\numberline {3.10}Security and Privacy Considerations}{11}{}%
-\contentsline {subsection}{\numberline {3.11}Scope and isolation}{11}{}%
-\contentsline {subsection}{\numberline {3.12}Courtroom Interaction and Streaming}{12}{}%
-\contentsline {subsection}{\numberline {3.13}Time-Bound Session Control}{12}{}%
-\contentsline {subsection}{\numberline {3.14}Verdict Evaluation}{12}{}%
-\contentsline {section}{\numberline {4}Results and Discussions}{13}{}%
-\contentsline {subsection}{\numberline {4.1}Functional Results}{13}{}%
-\contentsline {subsection}{\numberline {4.2}Legal Retrieval Evaluation}{13}{}%
-\contentsline {subsection}{\numberline {4.3}Faithfulness and Grounding Evaluation}{17}{}%
-\contentsline {subsection}{\numberline {4.4}Fixes and their Measured Effect}{20}{}%
-\contentsline {subsection}{\numberline {4.5}Fixes that Were Not Applied}{21}{}%
-\contentsline {subsection}{\numberline {4.6}Testing Methodology}{22}{}%
-\contentsline {subsection}{\numberline {4.7}Observed Results}{24}{}%
-\contentsline {subsection}{\numberline {4.8}Discussion of the Results}{24}{}%
-\contentsline {subsection}{\numberline {4.9}Preparation Interface}{24}{}%
-\contentsline {subsection}{\numberline {4.10}Courtroom Streaming and Feedback}{25}{}%
-\contentsline {subsection}{\numberline {4.11}Limitations}{26}{}%
-\contentsline {section}{\numberline {5}Conclusion}{29}{}%
-\contentsline {subsection}{\numberline {5.1}Future Enhancements}{30}{}%
-\contentsline {section}{Appendix A: Reproducibility}{31}{}%
-\contentsline {section}{Bibliography}{34}{}%
+\contentsline {subsection}{\numberline {3.2}Legal Judgment Reference Corpus}{6}{}%
+\contentsline {subsection}{\numberline {3.3}Demonstration Cases}{8}{}%
+\contentsline {subsection}{\numberline {3.4}Data Preparation and Schema Design}{8}{}%
+\contentsline {subsection}{\numberline {3.5}Hybrid Retrieval Algorithm}{9}{}%
+\contentsline {subsection}{\numberline {3.6}Embedding Model and Migration}{11}{}%
+\contentsline {subsection}{\numberline {3.7}Prompt Construction}{11}{}%
+\contentsline {subsection}{\numberline {3.8}API and Component Design}{11}{}%
+\contentsline {subsection}{\numberline {3.9}Session State Machine}{12}{}%
+\contentsline {subsection}{\numberline {3.10}Agent Architecture and LangGraph-Style Control Flow}{13}{}%
+\contentsline {subsection}{\numberline {3.11}Security and Privacy Considerations}{15}{}%
+\contentsline {subsection}{\numberline {3.12}Scope and isolation}{15}{}%
+\contentsline {subsection}{\numberline {3.13}Courtroom Interaction and Streaming}{16}{}%
+\contentsline {subsection}{\numberline {3.14}Time-Bound Session Control}{16}{}%
+\contentsline {subsection}{\numberline {3.15}Verdict Evaluation}{16}{}%
+\contentsline {section}{\numberline {4}Results and Discussions}{17}{}%
+\contentsline {subsection}{\numberline {4.1}Functional Results}{17}{}%
+\contentsline {subsection}{\numberline {4.2}Unified Retrieval Evaluation}{19}{}%
+\contentsline {paragraph}{Historical note.}{20}{}%
+\contentsline {subsection}{\numberline {4.3}Faithfulness and Grounding Evaluation}{20}{}%
+\contentsline {subsection}{\numberline {4.4}Fixes and their Measured Effect}{23}{}%
+\contentsline {subsection}{\numberline {4.5}Fixes that Were Not Applied}{24}{}%
+\contentsline {subsection}{\numberline {4.6}Verification and Testing Methodology}{25}{}%
+\contentsline {subsection}{\numberline {4.7}Observed Results}{26}{}%
+\contentsline {subsection}{\numberline {4.8}Discussion of the Results}{26}{}%
+\contentsline {subsection}{\numberline {4.9}Preparation Interface}{27}{}%
+\contentsline {subsection}{\numberline {4.10}Courtroom Streaming and Feedback}{27}{}%
+\contentsline {subsection}{\numberline {4.11}Limitations}{28}{}%
+\contentsline {section}{\numberline {5}Conclusion}{31}{}%
+\contentsline {subsection}{\numberline {5.1}Future Enhancements}{33}{}%
+\contentsline {section}{Appendix A: Reproducibility}{34}{}%
+\contentsline {section}{Appendix B: Agent-Flow Mermaid Source}{37}{}%
+\contentsline {section}{Bibliography}{38}{}%
